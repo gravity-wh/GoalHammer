@@ -1,0 +1,40 @@
+"""State machine, evaluation depth, and status code enums."""
+
+from enum import Enum
+
+
+class StateId(str, Enum):
+    S0_INIT_BASELINE = "S0_INIT_BASELINE"
+    S1_CORRECTNESS_REPAIR = "S1_CORRECTNESS_REPAIR"
+    S2_BOTTLENECK_DIAGNOSE = "S2_BOTTLENECK_DIAGNOSE"
+    S3_SHALLOW_RTL_EXPLORE = "S3_SHALLOW_RTL_EXPLORE"
+    S4_DEEP_BACKEND_VALIDATE = "S4_DEEP_BACKEND_VALIDATE"
+    S5_JUMP_OR_ESCALATE = "S5_JUMP_OR_ESCALATE"
+    S6_CONVERGED_OR_HALT = "S6_CONVERGED_OR_HALT"
+
+
+class EvalDepth(int, Enum):
+    PRE_FLIGHT = -1
+    DEPTH_0_LINT_IFACE = 0
+    DEPTH_1_FUNC_SIM = 1
+    DEPTH_2_FORMAL_EQ = 2
+    DEPTH_3_SHALLOW_SYN = 3
+    DEPTH_4_DEEP_PAR_STA = 4
+
+
+class StatusCode(str, Enum):
+    ERR_SYNTAX = "ERR_SYNTAX"
+    ERR_PORT_MISMATCH = "ERR_PORT_MISMATCH"
+    ERR_FUNC_FAIL = "ERR_FUNC_FAIL"
+    ERR_EQUIV_VIOLATION = "ERR_EQUIV_VIOLATION"
+    ERR_BACKEND_DRC = "ERR_BACKEND_DRC"
+    ERR_TIMEOUT = "ERR_TIMEOUT"
+    PASS_SHALLOW = "PASS_SHALLOW"
+    PASS_DEEP = "PASS_DEEP"
+
+
+class ParetoRelation(str, Enum):
+    DOMINATES = "Dominates"
+    NON_DOMINATED = "Non-dominated"
+    DOMINATED = "Dominated"
+    INELIGIBLE = "Ineligible"
