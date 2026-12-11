@@ -1,0 +1,22 @@
+# =============================================================================
+# Hammer tool config — OpenROAD open-source flow (based on Hammer e2e or.yml)
+# Requires: source /opt/PDKs/sky130-openroad/activate.sh on VM102
+# =============================================================================
+vlsi.core.build_system: "make"
+
+vlsi.core.synthesis_tool: "hammer.synthesis.yosys"
+vlsi.core.par_tool:       "hammer.par.openroad"
+vlsi.core.drc_tool:       "hammer.drc.klayout"
+vlsi.core.lvs_tool:       "hammer.lvs.netgen"
+vlsi.core.sim_tool:       "hammer.sim.vcs"        # VCS already installed on VM102
+
+# Tool binaries live in separate conda envs; Hammer finds them via PATH set by
+# activate.sh. Alternatively, pin absolute paths here if PATH is not sourced:
+# synthesis.yosys.yosys_bin: "/opt/PDKs/sky130-openroad/conda-yosys/bin/yosys"
+# par.openroad.openroad_bin: "/opt/PDKs/sky130-openroad/conda-openroad/bin/openroad"
+# drc.klayout.klayout_bin:   "/opt/PDKs/sky130-openroad/conda-klayout/bin/klayout"
+# lvs.netgen.netgen_bin:     "/opt/PDKs/sky130-openroad/conda-signoff/bin/netgen"
+
+par.openroad.create_archive_mode: "none"
+par.openroad.timing_driven: false
+par.openroad.write_reports: false

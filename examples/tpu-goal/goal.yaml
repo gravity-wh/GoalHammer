@@ -1,0 +1,47 @@
+name: tpu-goal
+design: tiny-tpu
+technology: hammer.technology.nangate45
+design_root: .
+
+# The subset of Hammer's eight activities this goal requires, in the order the
+# state machine should walk them when no other transition applies.
+#
+# Note what is *not* here: `formal` and `lvs` are omitted because the first
+# milestone only needs a functional + PPA loop.  Adding them later is a goal
+# edit, not a code change.
+activities:
+  - synthesis
+  - par
+  - timing
+
+targets:
+  - metric: wns_ns
+    op: ">="
+    value: 0.0
+    kind: hard
+    note: 100 MHz at tt; a violation is a REPAIR, never a rounding error
+
+  - metric: area_um2
+    op: "<="
+    value: 250000
+    kind: hard
+    scope:
+      corner: tt
+    note: budget, not objective; only touched once timing is clean
+
+  - metric: power_mw
+    op: "<="
+    value: 400
+    kind: soft
+    note: soft until an SAIF-backed number exists
+
+budget:
+  max_rounds: 40
+  max_wall_seconds: 14400
+  max_activity_runs: 30
+
+notes: |
+  Target: 8x8 systolic array TPU (tiny-tpu).  Peak 64 MACs/cycle at 100 MHz.
+  Do not edit tb/, workloads/, or harness/ - they are the oracle.
+  A single candidate must change exactly one variable; if a change needs two,
+  say so and stop, because the attribution is lost otherwise.

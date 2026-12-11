@@ -1,0 +1,33 @@
+{
+  "name": "attn-ref-baseline",
+  "local_root": "I:/Nano-IC-agent/attention/hw",
+  "remote_root": "/root/gh-attn",
+  "push": ["Makefile", "config", "rtl", "tb"],
+  "top": "tb_attn",
+  "filelist": "rtl/ref/filelist.f",
+  "sources": ["tb/common/attn_tb_pkg.sv", "tb/sys/tb_attn.sv"],
+  "defines": [
+    "DUT=top_ref",
+    "DUT_NAME=\"top_ref\"",
+    "ATTN_QB=16",
+    "ATTN_QF=13",
+    "ATTN_LUT=4"
+  ],
+  "pvalues": ["tb_attn.CLK_MHZ=100"],
+  "fsdb_hier": "tb_attn",
+  "expect": "status=PASS",
+  "reject": "status=FAIL",
+  "clock_hint": "100 MHz, ref = single-MAC serial reference implementation",
+  "runs": [
+    {"name": "random",  "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb16qf13", "+CAT=random",  "+N=2"]},
+    {"name": "zero",    "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb16qf13", "+CAT=zero",    "+N=2"]},
+    {"name": "extreme", "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb16qf13", "+CAT=extreme", "+N=2"]},
+    {"name": "cancel",  "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb16qf13", "+CAT=cancel",  "+N=2"]},
+    {"name": "cont",    "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb16qf13", "+CAT=cont",    "+N=2"]},
+    {"name": "reset",   "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb16qf13", "+CAT=reset",   "+N=2"]}
+  ],
+  "wave": {
+    "name": "wave-random",
+    "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb16qf13", "+CAT=random", "+N=1"]
+  }
+}

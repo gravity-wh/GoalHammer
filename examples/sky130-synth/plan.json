@@ -1,0 +1,12 @@
+{
+  "name": "counter-sky130",
+  "local_root": "I:/Nano-IC-agent/GoalHammer/examples/vcs-sim",
+  "remote_root": "/root/gh-synth",
+  "push": ["counter.sv"],
+  "top": "counter",
+  "files": ["counter.sv"],
+  "clock": {"port": "clk", "period": "10ns", "uncertainty": "0.1ns"},
+  "corner": {"name": "tt_025C_1v80", "type": "setup", "voltage": "1.8V", "temp": "25C"},
+  "stackup": "sky130_fd_sc_hd",
+  "env": "source /opt/PDKs/sky130-openroad/activate.sh"
+}

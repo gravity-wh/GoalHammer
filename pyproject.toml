@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "goalhammer"
+version = "0.1.0"
+description = "A goal-driven digital IC design agent built on the UCB Hammer plugin ecosystem."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "BSD-3-Clause" }
+authors = [{ name = "gravity-wh" }]
+keywords = ["vlsi", "eda", "agent", "hammer"]
+dependencies = [
+    "pydantic>=2.6",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# Hammer 本体。默认不装：骨架开发阶段不需要，接入 tool/PDK 时再装。
+# 注意 hammer-vlsi 目前是 pyproject/poetry 打包，pip 安装名是 hammer-vlsi。
+hammer = ["hammer-vlsi>=1.0"]
+dev = ["pytest>=7.1"]
+
+[project.scripts]
+gh = "goalhammer.cli.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["goalhammer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

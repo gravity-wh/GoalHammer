@@ -1,0 +1,49 @@
+# =============================================================================
+# Hammer PDK config — SkyWater sky130A on VM102 (open-source flow, no NDA)
+# =============================================================================
+# Activate the toolchain first on VM102:
+#   source /opt/PDKs/sky130-openroad/activate.sh
+#
+# NOTE: Hammer YAML does NOT expand shell variables ($SKY130A). All paths below
+# are absolute. If you sourced activate.sh, $SKY130A equals the sky130A path.
+# To regenerate this file from $SKY130A at runtime, use gen_config.py.
+#
+# Official doc: https://hammer-vlsi.readthedocs.io/en/stable/Technology/Sky130.html
+# -----------------------------------------------------------------------------
+
+technology.sky130.sky130A: "/opt/PDKs/sky130-openroad/conda-sky130/share/pdk/sky130A"
+
+# --- SRAM macros (sram22, pre-compiled; Hammer >=1.0.2 supports only sram22) ---
+# Official key: technology.sky130.sram22_sky130_macros
+technology.sky130.sram22_sky130_macros: "/opt/PDKs/sky130-openroad/sram22_sky130_macros"
+
+# --- IO library -------------------------------------------------------------
+# sky130_fd_io + sky130_ef_io both ship inside the sky130A PDK (libs.ref/sky130_fd_io).
+# The efabless MPW IO ring template is shipped by Hammer itself at:
+#   <hammer>/technology/sky130/extra/efabless_template.io
+# Uncomment io_file only when you have a populated <ring>.io for your design.
+# technology.sky130.io_file: "/path/to/your/ring.io"
+# technology.sky130.io_file_meta: "prependlocal"
+
+# --- NDA (s8 / V2.0.1) -------------------------------------------------------
+# NOT REQUIRED for the open-source flow (yosys/OpenROAD/klayout/magic/netgen),
+# and NOT REQUIRED for the rest of the commercial flow. It is ONLY needed for
+# Siemens Calibre DRC/LVS signoff. We have no NDA repo on VM102, so the key is
+# intentionally left unset. Hammer's defaults point pdk_home at a non-existent
+# path, but that is harmless while using open-source DRC/LVS decks.
+# If you later obtain the NDA repo, set:
+# technology.sky130.sky130_nda: "/path/to/skywater-src-nda"
+# technology.sky130.sky130_cds: "/path/to/sky130_cds"   # only for Pegasus DRC/LVS
+
+# --- Tech selection (defaults from Hammer sky130 plugin, written explicitly) --
+vlsi.core.technology: "hammer.technology.sky130"
+vlsi.core.node: 130
+technology.core.stackup: "sky130_fd_sc_hd"
+
+# Open-source DRC/LVS decks (no NDA): klayout DRC + netgen LVS
+vlsi.core.drc_tool: "hammer.drc.klayout"
+vlsi.core.lvs_tool: "hammer.lvs.netgen"
+drc.magic.rcfile: "/opt/PDKs/sky130-openroad/conda-sky130/share/pdk/sky130A/libs.tech/magic/sky130A.magicrc"
+drc.magic.rcfile_meta: "lazysubst"
+lvs.netgen.setup_file: "/opt/PDKs/sky130-openroad/conda-sky130/share/pdk/sky130A/libs.tech/netgen/setup.tcl"
+lvs.netgen.setup_file_meta: "lazysubst"
