@@ -1,0 +1,13 @@
+pack_id: tinytinytpu_co
+top_module: tpu_mac
+rtl_files:
+  - rtl/tpu_mac.sv
+writable_whitelist:
+  - rtl/
+  - verif/
+  - docs/
+  - rundir/agent_tb/
+hidden_test_entrypoint: verif/test_hidden.py
+harness_md_path: harness.md
+vlsi_inputs:
+  clock_period_ns: 10.0

@@ -1,0 +1,15 @@
+# vm102 environment config (mirrors official e2e/configs-env/bwrc-env.yml)
+# Overrides ALL project configs; paths point at the local open_pdks conda env.
+
+# Open-source tool paths
+synthesis.yosys.yosys_bin: "/opt/PDKs/sky130-openroad/conda-yosys/bin/yosys"
+par.openroad.openroad_bin: "/opt/PDKs/sky130-openroad/conda-openroad/bin/openroad"
+par.openroad.klayout_bin: "/opt/PDKs/sky130-openroad/conda-klayout/bin/klayout"
+drc.klayout.klayout_bin: "/opt/PDKs/sky130-openroad/conda-klayout/bin/klayout"
+drc.magic.magic_bin: "/opt/PDKs/sky130-openroad/conda-signoff/bin/magic"
+lvs.netgen.netgen_bin: "/opt/PDKs/sky130-openroad/conda-signoff/bin/netgen"
+
+# Sky130 paths
+technology.sky130:
+  sky130A: "/opt/PDKs/sky130-openroad/conda-sky130/share/pdk/sky130A"
+  sram22_sky130_macros: "/opt/PDKs/sky130-openroad/sram22_sky130_macros"

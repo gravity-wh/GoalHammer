@@ -145,8 +145,83 @@ output.json: 39 个 sram22 宏库全部加载（name + corner 信息）
 是正常的：sram22 只提供 tt/ff/ss 三角 Liberty，没有 RC 提取数据，Hammer 逐个
 corner 探测后选中可用的 lib。不是错误。
 
-### 6.7 下一步
+### 6.7 官方 e2e `pass` 设计 RTL→GDS 全链路（已完成）
 
-配置已 ready，可跑官方 e2e 的 `pass` 设计 RTL→GDS
-（`make build && make syn && make par && make drc && make lvs`），
-验证完整开源流程。本仓库 `gh sim`/`gh wave` 仿真链路不受影响。
+配置就绪后，在 VM102 上把 Hammer 官方 `e2e/` 最小集部署到
+`/opt/PDKs/sky130-openroad/e2e/`，并跑通 `make build/syn/par/drc/lvs`。
+仓库副本：`examples/hammer-e2e-pass/`。
+
+**部署文件**（官方原版 + `vm102-env.yml`）：
+
+| 文件 | 来源 | 作用 |
+|---|---|---|
+| `Makefile` | hammer master `e2e/Makefile` | `redo-*` target 与 `args` 参数（`HAMMER_EXTRA_ARGS`） |
+| `example-driver` | 官方 | `CLIDriver` 子类，可挂 par hook |
+| `configs-env/vm102-env.yml` | **本地定制** | 把 bwrc-env.yml 的路径换成 `/opt/PDKs/sky130-openroad/conda-*`，含 `sky130A` 与 `sram22_sky130_macros` |
+| `configs-pdk/sky130.yml` | 官方 | `vlsi.core.technology` + pin 约束 + sram compiler |
+| `configs-tool/or.yml` | 官方 | yosys / openroad / klayout / netgen 工具选择 |
+| `configs-design/pass/{common,sky130}.yml` | 官方 | top=pass、10ns clock、placement/delay 约束 |
+| `src/pass.v` | 官方 | 单寄存器 passthrough（150 B） |
+
+`pass` 是官方最简单的 pipecleaning 设计：一个 DFF（`out <= in` @posedge clock），
+专门用来验证工具链通断。
+
+**运行**（必须先 activate 并前置 hammer venv 的 PATH）：
+
+```bash
+source /opt/PDKs/sky130-openroad/activate.sh
+export PATH=/root/eda-venvs/hammer/bin:$PATH   # example-driver 用 env python3
+cd /opt/PDKs/sky130-openroad/e2e
+make build env=vm102 tools=or pdk=sky130 design=pass   # 生成 hammer.d
+make syn  env=vm102 tools=or pdk=sky130 design=pass
+make par  env=vm102 tools=or pdk=sky130 design=pass
+make drc  env=vm102 tools=or pdk=sky130 design=pass
+make lvs  env=vm102 tools=or pdk=sky130 design=pass
+```
+
+**结果**：
+
+| 步骤 | RC | 产物 / 结论 |
+|---|---|---|
+| build | 0 | `hammer.d` 29 KB，30 个 `redo-*` target，sram_generator 空输出（pass 无 SRAM） |
+| syn | 0 | 1×`sky130_fd_sc_hd__dfxtp_1`，面积 20.0192 µm²，`pass.mapped.v` |
+| par | 0 | `pass.gds` 116 KB、`pass.def`、`pass.par.spef`、`pass.par.sdf.gz`、`pass.lvs.v` |
+| drc | 0 | klayout `sky130A.lydrc` 干净，report-database 0 violation |
+| lvs | 0 | netgen 34 devices 数量匹配；`failed pin matching` 是 pin 顺序告警（out↔clock、VDD↔VSS），非拓扑错误 |
+
+**Hammer 原生 flow control 实测**（这是 spec v2 §7.2 想映射的语义）：
+
+```bash
+make redo-drc env=vm102 tools=or pdk=sky130 design=pass \
+  args="--only_step set_klayout_args"
+# RC=0
+# [drc] Running sub-step 'set_klayout_args'
+# [drc] Sub-step 'create_view_drc_script' skipped due to pause hook
+```
+
+`hammer.d` 里每个 action 都有 `redo-<action>` target，`args=` 把 CLI flag 透传给
+`hammer-vlsi`。Klayout DRC 插件的真实 step 名只有 `set_klayout_args` 和
+`create_view_drc_script`——名字错了 Hammer 会明确报
+`Target step ... does not exist` 而不是静默通过。
+
+**与 GoalHammer 的关系**：这 30 个 `redo-*` + `--from_step`/`--only_step`
+是 Hammer **action 内部**的 step 级裁剪；GoalHammer 的 `state` 层是 **activity 之间**
+的编排，二者互补不重叠。spec v2 §7.2 规划的 `RedoFlowController`
+（把 patch 键映射成 `redo-syn`/`redo-par` + step 范围）在代码里**尚未实现**——
+`goalhammer/state/__init__.py` 目前只有 `State`/`Transition`/`Guard`/`fire`
+骨架，迁移表为空。本仓库的 `gh synth` 直接调 `hammer-vlsi synthesis`，
+没有透传任何 step flag。
+
+**踩坑**：
+
+1. `example-driver` 用 `#!/usr/bin/env python3`，不前置
+   `/root/eda-venvs/hammer/bin` 会 `ModuleNotFoundError: No module named 'hammer'`。
+   官方 bwrc-env.yml 假设 hammer 已在 PATH。
+2. Tailscale DERP 中继下每个 scp 都重新握手；8 个小文件逐个传要 2 分钟以上，
+   打包成 3 KB tgz 一次传只要几秒。
+3. `make build` 会先跑 sram_generator 生成 `sram_generator-output.json`
+   （pass 无 SRAM，输出空），否则 `hammer.d` 依赖的目标不存在。
+4. Klayout DRC 报告是 XML，`grep '^<'` 数出的 3 行是 XML 标签不是 violation，
+   真正的 violation 要看 `<categories>` 里的内容（本例为空）。
+5. netgen LVS 的 `failed pin matching` 来自 OpenROAD `write_verilog` 与
+   GDS 提取的 pin 顺序差异，设备数/类型匹配，rc=0，不是 signoff 失败。

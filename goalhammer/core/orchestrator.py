@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import List
 
 from goalhammer.configs.resolver import ResolvedIR
@@ -90,11 +91,28 @@ class StateMachineOrchestrator:
 
             next_state = self.step_transition(state, diag)
             passed = diag.status_code in (StatusCode.PASS_SHALLOW, StatusCode.PASS_DEEP)
+            candidate_commit: str | None = None
+            if (Path(self.worktree.repo_root) / ".git").exists():
+                if passed:
+                    candidate_commit = self.worktree.gated_commit(
+                        self.worktree.repo_root,
+                        f"goalhammer: {state.value} -> {next_state.value}",
+                        diag,
+                        cost_usd=0.0,
+                    )
+                    parent_commit = candidate_commit
+                else:
+                    self.worktree.record_negative_sample(
+                        self.worktree.repo_root,
+                        diag.status_code.value,
+                        diag,
+                    )
+
             self.trajectory.append_step(
                 TrajectoryStep(
                     step_index=step_idx,
                     parent_commit=parent_commit,
-                    candidate_commit=parent_commit if passed else None,
+                    candidate_commit=candidate_commit,
                     state_before=state,
                     state_after=next_state,
                     action_diff_summary=diag.compressed_summary,
