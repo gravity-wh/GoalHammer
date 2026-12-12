@@ -1,0 +1,78 @@
+{
+  "name": "attn-var-structure-serial-vs-4lane",
+  "repo_root": "/mnt/nas/ICdesign/attention/hw",
+  "changed": "structure",
+  "unit": "结构（并行度 + 零组跳过 + Softmax 流水）",
+  "conditions": {
+    "pdk": "SC9MC",
+    "corner": "tt",
+    "pvt": "TT_25C_1V10",
+    "clock_mhz": "100",
+    "testset": "s20260101",
+    "seed": "20260101",
+    "numeric_format": "10/7",
+    "tool": "Genus 15.20-p004_1 / VCS V-2023.12-SP2"
+  },
+  "limits": {"rmse": 0.06, "maxae": 0.2, "margin": 1.5},
+  "before": {
+    "label": "调整前 ref 串行结构 qb10qf7",
+    "variables": {
+      "pdk": "SC9MC", "corner": "tt", "pvt": "TT_25C_1V10",
+      "clock_mhz": "100", "testset": "s20260101",
+      "numeric_format": "10/7", "lut": "4", "lanes": "1",
+      "structure": "serial-mac + linear-softmax + serial-pv"
+    },
+    "sim": "../../obj/attn-qb10qf7/sim-output.json",
+    "syn": "../../obj/attn-syn-qb10qf7/synthesis-output.json"
+  },
+  "after": {
+    "label": "调整后 varA 4 lane + 结构优化 qb10qf7",
+    "variables": {
+      "pdk": "SC9MC", "corner": "tt", "pvt": "TT_25C_1V10",
+      "clock_mhz": "100", "testset": "s20260101",
+      "numeric_format": "10/7", "lut": "4", "lanes": "4",
+      "structure": "4-lane + zero-skip + 3-stage-softmax"
+    },
+    "metrics_csv": "/mnt/nas/ICdesign/attention/hw/results/metrics.csv",
+    "tag": "varA-sm40-tt"
+  },
+  "next": [
+    {
+      "name": "structure 4-lane + 零组跳过 → 行融合（varB）",
+      "changed": "structure",
+      "from": "4-lane + zero-skip", "to": "row-fusion + 4-lane",
+      "evidence": "measured",
+      "projected": {"area_um2": "73296.9（varB 实测）", "cycles": "2191", "j_gain": 2.39},
+      "spends": ["accuracy"],
+      "rationale": "同样是 4 lane、同格式，只把 S/P 全矩阵换成行融合，体积再降 51%；这是唯一被两次实测都证明有效的方向",
+      "preconditions": [
+        {"kind": "note", "text": "行融合改变溢出/舍入路径，需重跑六类激励并复核逐位一致性"}
+      ]
+    },
+    {
+      "name": "numeric_format 10/7 → 8/5（并行结构上再做）",
+      "changed": "numeric_format",
+      "from": "10/7", "to": "8/5",
+      "evidence": "measured",
+      "projected": {"area_pct": "按 3.1%/bit 外推约 −6%", "j_gain": 1.05},
+      "spends": ["accuracy"],
+      "rationale": "位宽在串行结构上只买到面积/能耗、买不到时间；在并行结构上同理，但寄存器更多，边际收益略高",
+      "preconditions": [
+        {"kind": "vectors", "cfg": "qb8qf5"},
+        {"kind": "note", "text": "必须先 make vec 生成 qb8qf5，否则 tb [FATAL] 向量缺失"}
+      ]
+    },
+    {
+      "name": "clock 100 → 150 MHz（并行后 f_max 应更高）",
+      "changed": "clock_mhz",
+      "from": "100", "to": "150",
+      "evidence": "none",
+      "projected": {},
+      "spends": ["timing"],
+      "rationale": "并行结构的关键路径通常更短，但当前 WNS=0 只是满足 100 MHz，不能当作余量证据；须先 STC 扫描",
+      "preconditions": [
+        {"kind": "note", "text": "定频重综合扫点（100/125/150）拿到真实 WNS 才能把频率当变量"}
+      ]
+    }
+  ]
+}

@@ -292,6 +292,51 @@ def _cmd_repoflow(args: argparse.Namespace) -> int:
     return 0 if result["passed"] else 1
 
 
+def _cmd_table2(args: argparse.Namespace) -> int:
+    """Join sim + synthesis releases into 表2 (implementation / efficiency)."""
+    from goalhammer.report.table2 import TableError, build, load_plan, to_markdown, write_csv
+
+    try:
+        plan = load_plan(args.plan)
+        result = build(plan)
+    except TableError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+    md = to_markdown(result)
+    if args.release_dir:
+        out = Path(args.release_dir).resolve()
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "table2.md").write_text(md, encoding="utf-8")
+        write_csv(result, out / "table2.csv")
+        md += "\nrelease: %s\n" % (out / "table2.md")
+    if args.json:
+        print(json.dumps({**result, "markdown": md}, indent=2, ensure_ascii=False))
+    else:
+        print(md, end="")
+    return 0 if all(r["passed"] is not False for r in result["rows"]) else 1
+
+
+def _cmd_table3(args: argparse.Namespace) -> int:
+    """One controlled-variable pair: 表3 + the CV gates + the next-knob queue."""
+    from goalhammer.evaluator.controlled import (
+        ControlledError, load_pair, render_report, to_report)
+    from goalhammer.report.table2 import TableError
+
+    try:
+        pair = load_pair(args.plan)
+        report = render_report(pair)
+    except (ControlledError, TableError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+    if args.release_dir:
+        out = Path(args.release_dir).resolve()
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "table3.md").write_text(report, encoding="utf-8")
+        report += "\nrelease: %s\n" % (out / "table3.md")
+    print(report, end="" if report.endswith("\n") else "\n")
+    return 0 if to_report(pair)["verdict"] else 1
+
+
 def _cmd_simflow(args: argparse.Namespace) -> int:
     """Run a repo-shaped sim flow (filelist + defines + plusargs + FSDB)."""
     from goalhammer.simflow import PlanError, load_plan, run_plan
@@ -435,6 +480,17 @@ def build_parser() -> argparse.ArgumentParser:
     rf.add_argument("--timeout", type=int, default=0, help="override plan timeout (s)")
     rf.add_argument("--json", action="store_true")
     rf.set_defaults(fn=_cmd_repoflow)
+
+    t2 = sub.add_parser("table2", help="join sim + synthesis releases into 表2")
+    t2.add_argument("plan", help="path to the table2 plan JSON")
+    t2.add_argument("--release-dir", default="", help="local obj_dir for table2.md/.csv")
+    t2.add_argument("--json", action="store_true")
+    t2.set_defaults(fn=_cmd_table2)
+
+    t3 = sub.add_parser("table3", help="controlled-variable pair -> 表3 + CV gates + next knob")
+    t3.add_argument("plan", help="path to the table3 plan JSON")
+    t3.add_argument("--release-dir", default="", help="local obj_dir for table3.md")
+    t3.set_defaults(fn=_cmd_table3)
 
     d = sub.add_parser("doctor", help="report what is installed")
     d.set_defaults(fn=_cmd_doctor)

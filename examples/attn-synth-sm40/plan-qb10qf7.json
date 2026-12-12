@@ -1,0 +1,39 @@
+{
+  "name": "attn-ref-syn-sm40-qb10qf7",
+  "activity": "synthesis",
+  "local_root": "/mnt/nas/ICdesign/attention/hw",
+  "remote_root": "/root/gh-attn",
+  "workdir": "hw",
+  "target": "syn",
+  "vars": {
+    "VARIANT": "ref",
+    "TAG": "ref-sm40-qb10qf7",
+    "PDK": "SC9MC",
+    "CORNER": "tt",
+    "SYN_CPUS": "8",
+    "QB": "10",
+    "QF": "7"
+  },
+  "run_dir": "runs/ref-sm40-qb10qf7/syn",
+  "sync": [
+    "Makefile",
+    "config/pdk.mk",
+    "config/variants.mk",
+    "flow/synth/syn.tcl",
+    "flow/synth/run_syn.sh",
+    "flow/synth/parse_syn.py",
+    "rtl/common",
+    "rtl/core",
+    "rtl/ref"
+  ],
+  "expect": [
+    "[syn] DONE"
+  ],
+  "reject": [
+    "[syn] FATAL"
+  ],
+  "timeout": 7200,
+  "also": [
+    "runs/ref-sm40-qb10qf7/INFO.txt"
+  ]
+}

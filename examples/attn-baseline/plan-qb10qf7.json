@@ -1,0 +1,29 @@
+{
+  "name": "attn-ref-qb10qf7",
+  "local_root": "/mnt/nas/ICdesign/attention/hw",
+  "remote_root": "/root/gh-attn",
+  "push": ["Makefile", "config", "rtl", "tb"],
+  "top": "tb_attn",
+  "filelist": "rtl/ref/filelist.f",
+  "sources": ["tb/common/attn_tb_pkg.sv", "tb/sys/tb_attn.sv"],
+  "defines": [
+    "DUT=top_ref",
+    "DUT_NAME=\"top_ref\"",
+    "ATTN_QB=10",
+    "ATTN_QF=7",
+    "ATTN_LUT=4"
+  ],
+  "pvalues": ["tb_attn.CLK_MHZ=100"],
+  "fsdb_hier": "tb_attn",
+  "expect": "status=PASS",
+  "reject": "status=FAIL",
+  "clock_hint": "100 MHz, ref structure unchanged; only the numeric format moves 16/13 -> 10/7",
+  "runs": [
+    {"name": "random",  "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb10qf7", "+CAT=random",  "+N=2"]},
+    {"name": "zero",    "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb10qf7", "+CAT=zero",    "+N=2"]},
+    {"name": "extreme", "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb10qf7", "+CAT=extreme", "+N=2"]},
+    {"name": "cancel",  "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb10qf7", "+CAT=cancel",  "+N=2"]},
+    {"name": "cont",    "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb10qf7", "+CAT=cont",    "+N=2"]},
+    {"name": "reset",   "plusargs": ["+VECDIR=tb/vectors/s20260101", "+CFG=qb10qf7", "+CAT=reset",   "+N=2"]}
+  ]
+}

@@ -72,6 +72,12 @@ gh plan examples/tpu-goal/goal.yaml
 
 # 对 obj_dir 里已有的 release 跑门控
 gh eval obj/
+
+# sim + 综合两份 release 合成作业表 2（面积/周期/时延/功率/能耗/A₀A·D₀D·E₀E·J）
+gh table2 examples/attn-table2/plan-sm40-full.json --release-dir obj/attn-table2
+
+# 单变量对照 → 表 3 + 六道控制变量门控 + 下一步实验队列（退出码=门控判定）
+gh table3 examples/attn-table3/plan.json --release-dir obj/attn-table3
 ```
 
 `gh plan` 不花一分钟，却能证明三层没有走样。这是唯一能在没有 EDA 工具时验证架构的命令。
@@ -101,13 +107,27 @@ pip install -e '.[hammer]'         # 装上 hammer-vlsi 之后 gh nop 才会真�
 | `docs/EDA-BACKEND.md` | vm102 EDA 后端接入记录 |
 | `docs/PDK-AUDIT.md` | PDK 可用性盘点 |
 | `docs/ATTENTION-BASELINE.md` | attention 基线复现 |
+| `docs/ATTENTION-TABLE2.md` | attention 表 2（实现结果与综合效率）复现：A/D/E/J 怎么来、边界在哪 |
+| `docs/EVALUATOR-CONTROLLED.md` | 表 3 复现 + evaluator 设计：六道控制变量门控、诊断/弹性/队列三层引导 |
 | `docs/SKY130-INSTALL.md` / `SKY130-SYNTH.md` | sky130 安装与综合 |
 
 ## 已知状态
 
-- 骨架可跑，53 个测试对应设计里的 53 条断言；
+- 骨架可跑，70 个测试覆盖骨架断言 + table2 的表算术；
 - `agent/` 与迁移表是空的，且注释里写明了为什么（layer 词表未定，现在写出来要重写）；
-- 真实 tool / PDK 插件尚未接入。
+- 真实 tool / PDK 插件尚未接入；
+- **attention 的仿真基线与作业表 2 已在 vm102 上端到端复现**：`gh simflow` 6/6 类、
+  12/12 任务 PASS（FSDB 131 信号，Verdi 可开），`gh repoflow` 综合 SC9MC tt
+  171 005 µm² / 57 690 单元 / WNS 0 / 40.5459 mW，`gh table2` 出表 2。
+  见 `docs/ATTENTION-BASELINE.md`、`docs/ATTENTION-TABLE2.md`；
+- **单变量对照与 evaluator 引导已落地**：`gh table3` 出表 3（位宽 16/13→10/7：面积 −18.8%、
+  能耗 −16.7%、时延 ±0、J=1.14，六道门控全 PASS），并把"下一步动哪个变量"排成带证据标签与
+  前置条件的队列。见 `docs/EVALUATOR-CONTROLLED.md`；
+- **但 vm102 上 sky130 + OpenROAD 的官方 e2e `pass` 设计已跑通完整 RTL→GDS**
+  （syn/par/drc/lvs 全 rc=0，产出 GDS）。见 `docs/SKY130-INSTALL.md` §6.7 与
+  `examples/hammer-e2e-pass/`。这条链路走的是 Hammer 原生 `make redo-* args=...`
+  step 级控制，与 GoalHammer 自己的 activity 级状态机是两层——spec v2 §7.2 的
+  `RedoFlowController` 尚未实现。
 
 ## 许可
 

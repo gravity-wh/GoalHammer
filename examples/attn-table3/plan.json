@@ -1,0 +1,108 @@
+{
+  "name": "attn-var-width-qb16qf13-to-qb10qf7",
+  "repo_root": "/mnt/nas/ICdesign/attention/hw",
+  "changed": "numeric_format",
+  "unit": "bit（Q/K/V 总位宽 qb，小数位 qf 同比减 6）",
+  "conditions": {
+    "pdk": "SC9MC",
+    "corner": "tt",
+    "pvt": "TT_25C_1V10",
+    "clock_mhz": "100",
+    "testset": "s20260101",
+    "seed": "20260101",
+    "top": "top_ref",
+    "structure": "serial-mac(1 lane) + linear-softmax + serial-pv",
+    "tool": "Genus 15.20-p004_1 / VCS V-2023.12-SP2"
+  },
+  "limits": {
+    "rmse": 0.06,
+    "maxae": 0.2,
+    "margin": 1.5
+  },
+  "before": {
+    "label": "调整前 ref qb16qf13",
+    "variables": {
+      "pdk": "SC9MC", "corner": "tt", "pvt": "TT_25C_1V10",
+      "clock_mhz": "100", "testset": "s20260101", "top": "top_ref",
+      "structure": "serial-mac(1 lane) + linear-softmax + serial-pv",
+      "numeric_format": "16/13", "lut": "4", "lanes": "1"
+    },
+    "sim": "../../obj/attn-baseline/sim-output.json",
+    "syn": "../../obj/attn-syn-sm40/synthesis-output.json"
+  },
+  "after": {
+    "label": "调整后 ref qb10qf7",
+    "variables": {
+      "pdk": "SC9MC", "corner": "tt", "pvt": "TT_25C_1V10",
+      "clock_mhz": "100", "testset": "s20260101", "top": "top_ref",
+      "structure": "serial-mac(1 lane) + linear-softmax + serial-pv",
+      "numeric_format": "10/7", "lut": "4", "lanes": "1"
+    },
+    "sim": "../../obj/attn-qb10qf7/sim-output.json",
+    "syn": "../../obj/attn-syn-qb10qf7/synthesis-output.json"
+  },
+  "next": [
+    {
+      "name": "numeric_format 10/7 → 8/5",
+      "changed": "numeric_format",
+      "from": "10/7", "to": "8/5",
+      "evidence": "measured",
+      "projected": {"area_pct": "由本对照每 bit 弹性外推", "j_gain": 1.05},
+      "spends": ["accuracy"],
+      "rationale": "ref 精度余量数百倍，位宽是已被证明有效的免费杠杆；但每减 2 bit，RMSE 基本按 2 的幂放大",
+      "preconditions": [
+        {"kind": "vectors", "cfg": "qb8qf5"},
+        {"kind": "note", "text": "先用 make vec 生成 qb8qf5 向量，否则 tb 直接 [FATAL] 向量缺失"}
+      ]
+    },
+    {
+      "name": "lanes 1 → 4（其余不动）",
+      "changed": "lanes",
+      "from": "1", "to": "4",
+      "evidence": "modeled",
+      "projected": {"cycles": "10433 → 约 3600（按仓库 varA 实测 3623 拍）", "j_gain": 1.9},
+      "spends": ["area"],
+      "rationale": "周期数里 92.6% 是纯计算，装载已不是瓶颈；并行度是唯一能把计算拍数按倍数砍下去的变量，代价是面积",
+      "preconditions": [
+        {"kind": "note", "text": "必须保持 qb/qf 与上方“调整后”一致，否则并行度与位宽两个变量会混在一起"}
+      ]
+    },
+    {
+      "name": "structure 行融合（varB 结构）",
+      "changed": "structure",
+      "from": "serial-mac + 存 S/P 全矩阵", "to": "row-fusion（不存 S/P 全矩阵）",
+      "evidence": "measured",
+      "projected": {"area_um2": "73296.9（仓库 varB@qb10qf7 实测）", "cycles": "2191", "j_gain": 2.4},
+      "spends": ["area"],
+      "rationale": "44% 的单元是触发器，S/P 矩阵全存是面积与功耗的主因；行融合直接砍掉这块存储",
+      "preconditions": [
+        {"kind": "note", "text": "行融合会改变溢出/舍入路径，必须重跑六类激励并复核 RMSE 与逐位一致性"}
+      ]
+    },
+    {
+      "name": "lut 4 → 3",
+      "changed": "lut",
+      "from": "4", "to": "3",
+      "evidence": "none",
+      "projected": {},
+      "spends": ["accuracy"],
+      "rationale": "exp2 单元只占 3394 µm²（2%），查表规模对总面积影响小；价值在验证“精度换面积”的边际是否还在",
+      "preconditions": [
+        {"kind": "vectors", "cfg": "qb10qf7lut3"},
+        {"kind": "note", "text": "cfg 标签里没有 lut 位，改 LUT 必须新建 cfg tag 并重新生成 exp 向量"}
+      ]
+    },
+    {
+      "name": "clock 100 → 150 MHz",
+      "changed": "clock_mhz",
+      "from": "100", "to": "150",
+      "evidence": "none",
+      "projected": {},
+      "spends": ["timing"],
+      "rationale": "WNS 目前正好是 0，扫频是拿时序换时延；只有先得到 f_max 证据才允许把频率当变量",
+      "preconditions": [
+        {"kind": "note", "text": "需要先做一次定频重综合（STC）证明 150 MHz 收敛，否则时延列不可比"}
+      ]
+    }
+  ]
+}

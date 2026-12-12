@@ -1,0 +1,67 @@
+{
+  "name": "attn-var-structure-4lane-vs-rowfusion",
+  "repo_root": "/mnt/nas/ICdesign/attention/hw",
+  "changed": "structure",
+  "unit": "结构（行融合：不存 S/P 全矩阵）",
+  "conditions": {
+    "pdk": "SC9MC",
+    "corner": "tt",
+    "pvt": "TT_25C_1V10",
+    "clock_mhz": "100",
+    "testset": "s20260101",
+    "seed": "20260101",
+    "numeric_format": "10/7",
+    "lanes": "4",
+    "tool": "Genus 15.20-p004_1 / VCS V-2023.12-SP2"
+  },
+  "limits": {"rmse": 0.06, "maxae": 0.2, "margin": 1.5},
+  "before": {
+    "label": "调整前 varA 4-lane + zero-skip",
+    "variables": {
+      "pdk": "SC9MC", "corner": "tt", "pvt": "TT_25C_1V10",
+      "clock_mhz": "100", "testset": "s20260101",
+      "numeric_format": "10/7", "lut": "4", "lanes": "4",
+      "structure": "4-lane + zero-skip + 3-stage-softmax"
+    },
+    "metrics_csv": "/mnt/nas/ICdesign/attention/hw/results/metrics.csv",
+    "tag": "varA-sm40-tt"
+  },
+  "after": {
+    "label": "调整后 varB 行融合",
+    "variables": {
+      "pdk": "SC9MC", "corner": "tt", "pvt": "TT_25C_1V10",
+      "clock_mhz": "100", "testset": "s20260101",
+      "numeric_format": "10/7", "lut": "4", "lanes": "4",
+      "structure": "row-fusion + 4-lane"
+    },
+    "metrics_csv": "/mnt/nas/ICdesign/attention/hw/results/metrics.csv",
+    "tag": "varB-sm40-tt"
+  },
+  "next": [
+    {
+      "name": "numeric_format 10/7 → 8/5（在行融合结构上）",
+      "changed": "numeric_format",
+      "from": "10/7", "to": "8/5",
+      "evidence": "measured",
+      "projected": {"area_pct": "按 3.1%/bit 外推约 −6%（行融合后存储占比低，边际更小）", "j_gain": 1.04},
+      "spends": ["accuracy"],
+      "rationale": "存储已被行融合砍掉一半，位宽还能省的绝对面积在缩小；先看看还剩多少余量再决定是否值得",
+      "preconditions": [
+        {"kind": "vectors", "cfg": "qb8qf5"},
+        {"kind": "note", "text": "需先 make vec 生成 qb8qf5 向量"}
+      ]
+    },
+    {
+      "name": "lanes 4 → 8（行融合结构上）",
+      "changed": "lanes",
+      "from": "4", "to": "8",
+      "evidence": "none",
+      "projected": {},
+      "spends": ["area", "timing"],
+      "rationale": "2191 拍里仍有 1423 拍纯计算，理论还能再砍；但面积与关键路径都会涨，必须先有 WNS 余量证据",
+      "preconditions": [
+        {"kind": "note", "text": "需要先拿到 100 MHz 下真实 WNS 余量（当前 0），并重跑单变量"}
+      ]
+    }
+  ]
+}

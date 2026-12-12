@@ -1,7 +1,7 @@
 {
   "name": "attn-ref-syn-sm40",
   "activity": "synthesis",
-  "local_root": "I:/Nano-IC-agent/attention/hw",
+  "local_root": "/mnt/nas/ICdesign/attention/hw",
   "remote_root": "/root/gh-attn",
   "workdir": "hw",
   "target": "syn",

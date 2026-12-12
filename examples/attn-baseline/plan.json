@@ -1,6 +1,6 @@
 {
   "name": "attn-ref-baseline",
-  "local_root": "I:/Nano-IC-agent/attention/hw",
+  "local_root": "/mnt/nas/ICdesign/attention/hw",
   "remote_root": "/root/gh-attn",
   "push": ["Makefile", "config", "rtl", "tb"],
   "top": "tb_attn",

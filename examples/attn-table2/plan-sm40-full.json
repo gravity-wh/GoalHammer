@@ -1,0 +1,34 @@
+{
+  "name": "attn-table2-sm40-full",
+  "common": {
+    "pdk": "SMIC 40LL sc9mc_base_rvt_c40 r1p1（SC9MC，487 MACRO 的 RVT c40 标准单元库）",
+    "tools": "VCS/Verdi V-2023.12-SP2（仿真）；Genus 15.20-p004_1（综合，同一份映射出面积/时序/功耗）",
+    "pvt": "tt_typical_max_1p10v_25c（工艺角 TT / 1.10 V / 25 °C）",
+    "testset": "tb/vectors/s20260101，seed 20260101，六类激励（random/zero/extreme/cancel/cont/reset）；ref 列由 GoalHammer 现测，A/B 列由仓库 results/metrics.csv 同条件记录",
+    "clock": "100 MHz（10 ns 周期，uncertainty 5% = 500 ps，I/O 延迟各 25% 周期）",
+    "window": "第一次装载开始 → 最后一个有效输出（含 768 拍装载，tb 实测 ld，不硬编码）"
+  },
+  "variants": [
+    {
+      "name": "统一参考实现 ref",
+      "structure": "单 MAC 串行点积（16 时隙）＋ 线性扫描 Softmax ＋ 串行加权求和；Q/K/V/S/P 全展开寄存器阵列",
+      "format": "输入 s16.13 → S/P s32.16 → 输出 s32.13（qb16qf13，exp2 LUT4）",
+      "sim": "../../obj/attn-baseline/sim-output.json",
+      "syn": "../../obj/attn-syn-sm40/synthesis-output.json"
+    },
+    {
+      "name": "方案 A",
+      "structure": "4 lane 并行点积 ＋ P·V 零组跳过 ＋ Softmax 三级流水",
+      "format": "输入 s10.7 → S/P s32.16 → 输出 s32.13（qb10qf7，exp2 LUT4）",
+      "metrics_csv": "/mnt/nas/ICdesign/attention/hw/results/metrics.csv",
+      "tag": "varA-sm40-tt"
+    },
+    {
+      "name": "方案 B",
+      "structure": "行融合（不存 S/P 全矩阵）＋ 4 lane 并行（与 A 同 lane 数，单变量对照）",
+      "format": "输入 s10.7 → S/P s32.16 → 输出 s32.13（qb10qf7，exp2 LUT4）",
+      "metrics_csv": "/mnt/nas/ICdesign/attention/hw/results/metrics.csv",
+      "tag": "varB-sm40-tt"
+    }
+  ]
+}
